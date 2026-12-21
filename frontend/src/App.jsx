@@ -1,5 +1,6 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import API_URL from './api'
 import './App.css'
 
 function App() {
@@ -24,66 +25,163 @@ function App() {
   const [assignmentDate, setAssignmentDate] = useState('')
   const [assignmentPriority, setAssignmentPriority] = useState('Medium')
 
-  function addSubject(e) {
-    e.preventDefault()
+  useEffect(() => {
+  async function fetchData() {
+    try {
+      const [subjectsResponse, assignmentsResponse] = await Promise.all([
+        fetch(`${API_URL}/subjects/`),
+        fetch(`${API_URL}/assignments/`),
+      ])
 
-    if (!subjectName.trim()) return
+      if (!subjectsResponse.ok || !assignmentsResponse.ok) {
+        throw new Error('Failed to load data')
+      }
 
-    const newSubject = {
-      id: Date.now(),
-      name: subjectName,
-      code: subjectCode
+      const subjectsData = await subjectsResponse.json()
+      const assignmentsData = await assignmentsResponse.json()
+
+      setSubjects(subjectsData)
+      setAssignments(assignmentsData)
+
+    } catch (error) {
+      console.error('Error loading data:', error)
+    }
+  }
+
+  fetchData()
+}, [])
+
+  async function addSubject(e) {
+  e.preventDefault()
+
+  if (!subjectName.trim()) return
+
+  try {
+    const response = await fetch(`${API_URL}/subjects/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: subjectName,
+        code: subjectCode || null,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to save subject')
     }
 
-    setSubjects([...subjects, newSubject])
+    const newSubject = await response.json()
+
+    setSubjects(current => [...current, newSubject])
     setSubjectName('')
     setSubjectCode('')
     setShowForm(false)
+
+  } catch (error) {
+    console.error('Error saving subject:', error)
+    alert('Could not save subject. Please try again.')
   }
+}
 
-  function addAssignment(e) {
-    e.preventDefault()
+  async function addAssignment(e) {
+  e.preventDefault()
 
-    if (!assignmentTitle.trim() || !assignmentSubject || !assignmentDate) return
+  if (!assignmentTitle.trim() || !assignmentSubject || !assignmentDate) return
 
-    const newAssignment = {
-      id: Date.now(),
-      title: assignmentTitle,
-      subject: assignmentSubject,
-      dueDate: assignmentDate,
-      priority: assignmentPriority,
-      completed: false
-    }
+  try {
+    const response = await fetch(`${API_URL}/assignments/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: assignmentTitle,
+        subject: Number(assignmentSubject),
+        due_date: assignmentDate,
+        priority: assignmentPriority,
+        completed: false,
+      }),
+    })
 
-    setAssignments([...assignments, newAssignment])
+    if (!response.ok) {
+  const errorDetails = await response.json()
+  console.log('Assignment error:', errorDetails)
+  throw new Error(JSON.stringify(errorDetails))
+}
+
+    const newAssignment = await response.json()
+
+    setAssignments(current => [...current, newAssignment])
     setAssignmentTitle('')
     setAssignmentSubject('')
     setAssignmentDate('')
     setAssignmentPriority('Medium')
     setShowAssignmentForm(false)
+
+  } catch (error) {
+    console.error('Error saving assignment:', error)
+    alert('Could not save assignment.')
   }
+}
 
-  function addStudySession(e) {
-    e.preventDefault()
 
-    if (!studyTitle.trim() || !studySubject || !studyDate || !studyTime) return
+  async function addStudySession(e) {
+  e.preventDefault()
 
-    const newSession = {
-      id: Date.now(),
-      title: studyTitle,
-      subject: studySubject,
-      date: studyDate,
-      time: studyTime
+  if (!studyTitle.trim() || !studySubject || !studyDate || !studyTime) return
+
+  try {
+    const response = await fetch(`${API_URL}/study-sessions/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: studyTitle,
+        subject: Number(studySubject),
+        date: studyDate,
+        time: studyTime,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorDetails = await response.json()
+      console.log('Study session error:', errorDetails)
+      throw new Error('Failed to save study session')
     }
 
-    setStudySessions([...studySessions, newSession])
+    const newSession = await response.json()
 
+    setStudySessions(current => [...current, newSession])
     setStudyTitle('')
     setStudySubject('')
     setStudyDate('')
     setStudyTime('')
     setShowStudyForm(false)
+
+  } catch (error) {
+    console.error('Error saving study session:', error)
+    alert('Could not save study session.')
   }
+}
+
+async function deleteStudySession(id) {
+  try {
+    const response = await fetch(`${API_URL}/study-sessions/${id}/`, {
+      method: 'DELETE',
+    })
+
+    if (!response.ok) throw new Error('Failed to delete session')
+
+    setStudySessions(current => current.filter(item => item.id !== id))
+
+  } catch (error) {
+    console.error('Error deleting study session:', error)
+    alert('Could not delete study session.')
+  }
+}
 
   async function sendMessage(e) {
     e.preventDefault()
@@ -121,13 +219,50 @@ function App() {
     }
   }
 
-  function toggleAssignment(id) {
-    setAssignments(assignments.map(item =>
-      item.id === id
-        ? { ...item, completed: !item.completed }
-        : item
-    ))
+  async function toggleAssignment(id) {
+  const assignment = assignments.find(item => item.id === id)
+  if (!assignment) return
+
+  try {
+    const response = await fetch(`${API_URL}/assignments/${id}/`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        completed: !assignment.completed,
+      }),
+    })
+
+    if (!response.ok) throw new Error('Failed to update assignment')
+
+    const updatedAssignment = await response.json()
+
+    setAssignments(current =>
+      current.map(item => item.id === id ? updatedAssignment : item)
+    )
+
+  } catch (error) {
+    console.error('Error updating assignment:', error)
+    alert('Could not update assignment.')
   }
+}
+
+async function deleteAssignment(id) {
+  try {
+    const response = await fetch(`${API_URL}/assignments/${id}/`, {
+      method: 'DELETE',
+    })
+
+    if (!response.ok) throw new Error('Failed to delete assignment')
+
+    setAssignments(current => current.filter(item => item.id !== id))
+
+  } catch (error) {
+    console.error('Error deleting assignment:', error)
+    alert('Could not delete assignment.')
+  }
+}
 
   const menuItems = [
     'Dashboard',
@@ -321,10 +456,25 @@ function App() {
                     <p>{subject.code || 'No unit code added'}</p>
                     <button
                       className="delete-button"
-                      onClick={() =>
-                        setSubjects(subjects.filter(s => s.id !== subject.id))
-                      }
-                    >
+                     onClick={async () => {
+  try {
+    const response = await fetch(`${API_URL}/subjects/${subject.id}/`, {
+      method: 'DELETE',
+    })
+
+    if (!response.ok) {
+      throw new Error('Failed to delete subject')
+    }
+
+    setSubjects(current =>
+      current.filter(s => s.id !== subject.id)
+    )
+  } catch (error) {
+    console.error('Error deleting subject:', error)
+    alert('Could not remove subject. Please try again.')
+  }
+}}
+>
                       Remove subject
                     </button>
                   </div>
@@ -380,7 +530,7 @@ function App() {
                 >
                   <option value="">Select subject</option>
                   {subjects.map(subject => (
-                    <option key={subject.id} value={subject.name}>
+                    <option key={subject.id} value={subject.id}>
                       {subject.name}
                     </option>
                   ))}
@@ -424,16 +574,29 @@ function App() {
                     <h3 className={item.completed ? 'completed-task' : ''}>
                       {item.title}
                     </h3>
-                    <p>{item.subject}</p>
-                    <p>Due: {item.dueDate}</p>
+                    <p>{item.subject_name}</p>
+                    <p>Due: {item.due_date}</p>
+                    
                     <span className={`priority ${item.priority.toLowerCase()}`}>
                       {item.priority} priority
                     </span>
                   </div>
 
-                  <button onClick={() => toggleAssignment(item.id)}>
-                    {item.completed ? 'Reopen' : 'Mark Completed'}
-                  </button>
+                  <div>
+                    <button onClick={() => toggleAssignment(item.id)}>
+                     {item.completed ? 'Reopen' : 'Mark Completed'}
+                    </button>
+
+  <button
+    type="button"
+    className="cancel-button"
+    onClick={() => deleteAssignment(item.id)}
+  >
+    Delete
+  </button>
+</div>
+                    
+                  
                 </div>
               ))}
             </div>
@@ -474,7 +637,7 @@ function App() {
                 >
                   <option value="">Select subject</option>
                   {subjects.map(subject => (
-                    <option key={subject.id} value={subject.name}>
+                    <option key={subject.id} value={subject.id}>
                       {subject.name}
                     </option>
                   ))}
@@ -521,7 +684,7 @@ function App() {
                   <div className="panel assignment-card" key={session.id}>
                     <div>
                       <h3>{session.title}</h3>
-                      <p>{session.subject}</p>
+                      <p>{session.subject_name}</p>
                       <p>Date: {session.date}</p>
                       <p>Time: {session.time}</p>
                     </div>
@@ -529,12 +692,8 @@ function App() {
                     <button
                       type="button"
                       className="cancel-button"
-                      onClick={() => {
-                        setStudySessions(current =>
-                          current.filter(item => item.id !== session.id)
-                        )
-                      }}
-                    >
+                      onClick={() => deleteStudySession(session.id)}
+                  >
                       Delete
                     </button>
                   </div>
