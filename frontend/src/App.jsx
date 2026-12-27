@@ -24,24 +24,47 @@ function App() {
   const [assignmentSubject, setAssignmentSubject] = useState('')
   const [assignmentDate, setAssignmentDate] = useState('')
   const [assignmentPriority, setAssignmentPriority] = useState('Medium')
+  const [theme, setTheme] = useState(
+  () => localStorage.getItem('studyBloomTheme') || 'light'
+)
+
+useEffect(() => {
+  localStorage.setItem('studyBloomTheme', theme)
+}, [theme])
 
   useEffect(() => {
   async function fetchData() {
     try {
-      const [subjectsResponse, assignmentsResponse] = await Promise.all([
+      const [
+        subjectsResponse,
+        assignmentsResponse,
+        sessionsResponse,
+        materialsResponse
+      ] = await Promise.all([
         fetch(`${API_URL}/subjects/`),
         fetch(`${API_URL}/assignments/`),
+        fetch(`${API_URL}/study-sessions/`),
+        fetch(`${API_URL}/materials/`),
       ])
 
-      if (!subjectsResponse.ok || !assignmentsResponse.ok) {
+      if (
+        !subjectsResponse.ok ||
+        !assignmentsResponse.ok ||
+        !sessionsResponse.ok ||
+        !materialsResponse.ok
+      ) {
         throw new Error('Failed to load data')
       }
 
       const subjectsData = await subjectsResponse.json()
       const assignmentsData = await assignmentsResponse.json()
+      const sessionsData = await sessionsResponse.json()
+      const materialsData = await materialsResponse.json()
 
       setSubjects(subjectsData)
       setAssignments(assignmentsData)
+      setStudySessions(sessionsData)
+      setMaterials(materialsData)
 
     } catch (error) {
       console.error('Error loading data:', error)
@@ -50,7 +73,6 @@ function App() {
 
   fetchData()
 }, [])
-
   async function addSubject(e) {
   e.preventDefault()
 
@@ -112,6 +134,7 @@ function App() {
 }
 
     const newAssignment = await response.json()
+    const materialsData = await materialsResponse.json()
 
     setAssignments(current => [...current, newAssignment])
     setAssignmentTitle('')
@@ -119,6 +142,7 @@ function App() {
     setAssignmentDate('')
     setAssignmentPriority('Medium')
     setShowAssignmentForm(false)
+    setMaterials(materialsData)
 
   } catch (error) {
     console.error('Error saving assignment:', error)
@@ -180,6 +204,55 @@ async function deleteStudySession(id) {
   } catch (error) {
     console.error('Error deleting study session:', error)
     alert('Could not delete study session.')
+  }
+}
+
+async function handleMaterialUpload(e) {
+  const files = Array.from(e.target.files)
+
+  for (const file of files) {
+    try {
+      const formData = new FormData()
+      formData.append('title', file.name)
+      formData.append('file', file)
+
+      const response = await fetch(`${API_URL}/materials/`, {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorDetails = await response.json()
+        console.error('Upload error:', errorDetails)
+        throw new Error('Upload failed')
+      }
+
+      const newMaterial = await response.json()
+
+      setMaterials(current => [...current, newMaterial])
+
+    } catch (error) {
+      console.error('Error uploading material:', error)
+      alert(`Could not upload ${file.name}`)
+    }
+  }
+
+  e.target.value = ''
+}
+
+async function deleteMaterial(id) {
+  try {
+    const response = await fetch(`${API_URL}/materials/${id}/`, {
+      method: 'DELETE',
+    })
+
+    if (!response.ok) throw new Error('Delete failed')
+
+    setMaterials(current => current.filter(item => item.id !== id))
+
+  } catch (error) {
+    console.error('Error deleting material:', error)
+    alert('Could not delete material.')
   }
 }
 
@@ -275,7 +348,7 @@ async function deleteAssignment(id) {
   ]
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
 
       <aside className="sidebar">
         <h2 className="logo">🌸 Study Bloom</h2>
@@ -303,9 +376,22 @@ async function deleteAssignment(id) {
       <main className="main-content">
 
         <header className="topbar">
-          <span>My Workspace / {activePage}</span>
-          <div className="profile">J</div>
-        </header>
+  <span>My Workspace / {activePage}</span>
+
+  <div className="topbar-actions">
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={() => setTheme(current =>
+        current === 'light' ? 'dark' : 'light'
+      )}
+    >
+      {theme === 'light' ? 'Dark mode' : 'Light mode'}
+    </button>
+
+    <div className="profile">J</div>
+  </div>
+</header>
 
         {activePage === 'Dashboard' && (
           <>
@@ -323,25 +409,21 @@ async function deleteAssignment(id) {
 
             <section className="stats">
               <div className="stat-card">
-                <span>📚</span>
                 <p>Active Subjects</p>
                 <h2>{subjects.length}</h2>
               </div>
 
               <div className="stat-card">
-                <span>📝</span>
                 <p>Pending Assignments</p>
                 <h2>{assignments.filter(item => !item.completed).length}</h2>
               </div>
 
               <div className="stat-card">
-                <span>⏰</span>
                 <p>Study Hours</p>
                 <h2>0h</h2>
               </div>
 
               <div className="stat-card">
-                <span>✨</span>
                 <p>Tasks Completed</p>
                 <h2>{assignments.filter(item => item.completed).length}</h2>
               </div>
@@ -355,7 +437,6 @@ async function deleteAssignment(id) {
                 </div>
 
                 <div className="empty-state">
-                  <span>🌱</span>
                   <h4>Your day starts here</h4>
                   <p>Your academic tasks will appear here.</p>
                 </div>
@@ -368,7 +449,6 @@ async function deleteAssignment(id) {
                 </div>
 
                 <div className="empty-state">
-                  <span>🌸</span>
                   <h4>Nothing due yet</h4>
                   <p>Your upcoming deadlines will appear here.</p>
                 </div>
@@ -715,26 +795,13 @@ async function deleteAssignment(id) {
               <label className="upload-button">
                 + Upload Material
                 <input
-                  type="file"
-                  accept=".pdf,.doc,.docx,.ppt,.pptx"
-                  multiple
-                  hidden
-                  onChange={e => {
-                    const files = Array.from(e.target.files)
-
-                    setMaterials(current => [
-                      ...current,
-                      ...files.map(file => ({
-                        id: Date.now() + Math.random(),
-                        name: file.name,
-                        size: (file.size / 1024).toFixed(1)
-                      }))
-                    ])
-
-                    e.target.value = ''
-                  }}
-                />
-              </label>
+                 type="file"
+                 accept=".pdf,.doc,.docx,.ppt,.pptx"
+                 multiple
+                 hidden
+                 onChange={handleMaterialUpload}
+               />
+             </label>
             </div>
 
             {materials.length === 0 ? (
@@ -747,8 +814,30 @@ async function deleteAssignment(id) {
                 {materials.map(material => (
                   <div className="panel assignment-card" key={material.id}>
                     <div>
-                      <h3>{material.name}</h3>
-                      <p>{material.size} KB</p>
+                     <h3>{material.title}</h3>
+
+<div className="material-actions">
+  <a
+    className="open-material-button"
+    href={
+      material.file.startsWith('http')
+        ? material.file
+        : `http://127.0.0.1:8000${material.file}`
+    }
+    target="_blank"
+    rel="noreferrer"
+  >
+    Open Material
+  </a>
+
+  <button
+    type="button"
+    className="cancel-button"
+    onClick={() => deleteMaterial(material.id)}
+  >
+    Delete
+  </button>
+</div>
                     </div>
                   </div>
                 ))}

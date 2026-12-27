@@ -514,3 +514,181 @@ button {
   border-radius: 9px;
   cursor: pointer;
 }
+.material-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.open-material-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #8064c8;
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.open-material-button:hover {
+  background: #6c50b4;
+}
+
+.material-actions .cancel-button {
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+/* Theme controls */
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.theme-toggle {
+  background: #eee8ff;
+  color: #6846bd;
+  border: 1px solid #ded2ff;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.theme-toggle:hover {
+  background: #dfd3ff;
+}
+
+/* Brighter light theme */
+
+.app[data-theme="light"] {
+  background: #faf8ff;
+}
+
+.app[data-theme="light"] .sidebar,
+.app[data-theme="light"] .panel,
+.app[data-theme="light"] .stat-card,
+.app[data-theme="light"] .subject-form {
+  background: #ffffff;
+}
+
+.app[data-theme="light"] .logo {
+  color: #8057ce;
+}
+
+.app[data-theme="light"] button:not(.cancel-button):not(.nav-link) {
+  background: #8057ce;
+}
+
+.app[data-theme="light"] button:not(.cancel-button):not(.nav-link):hover {
+  background: #6942b6;
+}
+
+.app[data-theme="light"] .nav-link.active {
+  background: #eee7ff;
+  color: #7049bd;
+}
+
+.app[data-theme="light"] .profile {
+  background: #eee7ff;
+  color: #7049bd;
+}
+
+/* Dark theme */
+
+.app[data-theme="dark"] {
+  background: #171522;
+  color: #eee9f8;
+}
+
+.app[data-theme="dark"] .sidebar {
+  background: #201c2e;
+  border-color: #383047;
+}
+
+.app[data-theme="dark"] .main-content {
+  background: #171522;
+}
+
+.app[data-theme="dark"] .panel,
+.app[data-theme="dark"] .stat-card,
+.app[data-theme="dark"] .subject-form {
+  background: #242034;
+  border-color: #39334c;
+}
+
+.app[data-theme="dark"] h1,
+.app[data-theme="dark"] h2,
+.app[data-theme="dark"] h3,
+.app[data-theme="dark"] h4,
+.app[data-theme="dark"] .stat-card h2,
+.app[data-theme="dark"] .assignment-card h3,
+.app[data-theme="dark"] .subject-card h3,
+.app[data-theme="dark"] .panel-heading h3 {
+  color: #f0eaff;
+}
+
+.app[data-theme="dark"] p,
+.app[data-theme="dark"] .topbar,
+.app[data-theme="dark"] .page-heading p,
+.app[data-theme="dark"] .assignment-card p {
+  color: #b9afcb;
+}
+
+.app[data-theme="dark"] nav a,
+.app[data-theme="dark"] .nav-link {
+  color: #c9bedb;
+}
+
+.app[data-theme="dark"] .nav-link.active {
+  background: #39304f;
+  color: #c9adff;
+}
+
+.app[data-theme="dark"] input,
+.app[data-theme="dark"] select {
+  background: #302a40;
+  color: #f0eaff;
+  border-color: #514662;
+}
+
+.app[data-theme="dark"] .chat-message.assistant {
+  background: #302a40;
+  color: #eee9f8;
+}
+
+.app[data-theme="dark"] .chat-message.user {
+  background: #483765;
+  color: #ffffff;
+}
+
+.app[data-theme="dark"] .quote,
+.app[data-theme="dark"] .ai-panel {
+  background: #30263f;
+  color: #e4d5ff;
+}
+
+.app[data-theme="dark"] .cancel-button {
+  background: #40374e;
+  color: #e4d9f3;
+}
+
+.app[data-theme="dark"] .theme-toggle {
+  background: #40345b;
+  color: #e5d7ff;
+  border-color: #594779;
+}
+
+.app[data-theme="dark"] .profile {
+  background: #40345b;
+  color: #e5d7ff;
+}
+
+.app[data-theme="dark"] .open-material-button {
+  background: #8057ce;
+  color: white;
+}
