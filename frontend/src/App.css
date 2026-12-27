@@ -692,3 +692,129 @@ button {
   background: #8057ce;
   color: white;
 }
+/* Authentication */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg-color, #f7f4fc);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  background: var(--card-bg, #ffffff);
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(60, 40, 90, 0.08);
+}
+
+.auth-card h1 {
+  color: #8057ce;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.auth-card > p {
+  color: var(--muted-text, #888);
+  margin-bottom: 28px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-card label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ded6eb;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.auth-card form > button {
+  margin-top: 12px;
+  padding: 13px;
+  background: #8057ce;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-card form > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-error {
+  color: #d33;
+  font-size: 13px;
+}
+
+.auth-switch {
+  margin-top: 24px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-switch button {
+  margin-left: 6px;
+  color: #8057ce;
+  background: none;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.progress-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-item-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-item-heading span,
+.progress-item p {
+  font-size: 13px;
+  color: var(--muted-text, #888);
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e9e3f3;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #8057ce;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}

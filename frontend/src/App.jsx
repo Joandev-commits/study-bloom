@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react'
-import API_URL from './api'
+import API_URL, { apiFetch } from './api'
 import './App.css'
 
 function App() {
@@ -27,6 +27,88 @@ function App() {
   const [theme, setTheme] = useState(
   () => localStorage.getItem('studyBloomTheme') || 'light'
 )
+  const [token, setToken] = useState(
+  () => localStorage.getItem('studyBloomToken') || ''
+)
+  const [isLoggedIn, setIsLoggedIn] = useState(
+  () => !!localStorage.getItem('studyBloomToken')
+)
+  const [showRegister, setShowRegister] = useState(false)
+  const [authUsername, setAuthUsername] = useState('')
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+  const handleLogin = async (e) => {
+  e.preventDefault()
+  setAuthError('')
+  setAuthLoading(true)
+
+  try {
+     const response = await fetch(`${API_URL}/token/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        username: authUsername,
+        password: authPassword,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error('Invalid username or password.')
+    }
+
+    localStorage.setItem('studyBloomToken', data.access)
+    setToken(data.access)
+    setIsLoggedIn(true)
+    setAuthPassword('')
+  } catch (error) {
+    setAuthError(error.message)
+  } finally {
+    setAuthLoading(false)
+  }
+}
+
+
+const handleRegister = async (e) => {
+  e.preventDefault()
+  setAuthError('')
+  setAuthLoading(true)
+
+  try {
+    const response = await fetch(`${API_URL}/register/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        username: authUsername,
+        email: authEmail,
+        password: authPassword,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(
+        Object.values(data).flat().join(' ')
+      )
+    }
+
+    setShowRegister(false)
+    setAuthPassword('')
+    setAuthError('Account created! Please log in.')
+  } catch (error) {
+    setAuthError(error.message)
+  } finally {
+    setAuthLoading(false)
+  }
+}
 
 useEffect(() => {
   localStorage.setItem('studyBloomTheme', theme)
@@ -41,10 +123,10 @@ useEffect(() => {
         sessionsResponse,
         materialsResponse
       ] = await Promise.all([
-        fetch(`${API_URL}/subjects/`),
-        fetch(`${API_URL}/assignments/`),
-        fetch(`${API_URL}/study-sessions/`),
-        fetch(`${API_URL}/materials/`),
+        apiFetch('/subjects/'),
+        apiFetch('/assignments/'),
+        apiFetch('/study-sessions/'),
+        apiFetch('/materials/'),
       ])
 
       if (
@@ -79,7 +161,7 @@ useEffect(() => {
   if (!subjectName.trim()) return
 
   try {
-    const response = await fetch(`${API_URL}/subjects/`, {
+    const response = await apiFetch('/subjects/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -113,7 +195,7 @@ useEffect(() => {
   if (!assignmentTitle.trim() || !assignmentSubject || !assignmentDate) return
 
   try {
-    const response = await fetch(`${API_URL}/assignments/`, {
+    const response = await apiFetch('/assignments/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -157,7 +239,7 @@ useEffect(() => {
   if (!studyTitle.trim() || !studySubject || !studyDate || !studyTime) return
 
   try {
-    const response = await fetch(`${API_URL}/study-sessions/`, {
+    const response = await apiFetch('/study-sessions/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -193,7 +275,7 @@ useEffect(() => {
 
 async function deleteStudySession(id) {
   try {
-    const response = await fetch(`${API_URL}/study-sessions/${id}/`, {
+    const response = await apiFetch(`/study-sessions/${id}/`, {
       method: 'DELETE',
     })
 
@@ -216,7 +298,7 @@ async function handleMaterialUpload(e) {
       formData.append('title', file.name)
       formData.append('file', file)
 
-      const response = await fetch(`${API_URL}/materials/`, {
+      const response = await apiFetch('/materials/', {
         method: 'POST',
         body: formData,
       })
@@ -242,7 +324,7 @@ async function handleMaterialUpload(e) {
 
 async function deleteMaterial(id) {
   try {
-    const response = await fetch(`${API_URL}/materials/${id}/`, {
+    const response = await apiFetch(`/materials/${id}/`, {
       method: 'DELETE',
     })
 
@@ -274,7 +356,7 @@ async function sendMessage(e) {
   setUserMessage('')
 
   try {
-    const response = await fetch(`${API_URL}/ai-chat/`, {
+    const response = await apiFetch('/ai-chat/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -318,7 +400,7 @@ async function sendMessage(e) {
   if (!assignment) return
 
   try {
-    const response = await fetch(`${API_URL}/assignments/${id}/`, {
+    const response = await apiFetch(`/assignments/${id}/`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -344,7 +426,7 @@ async function sendMessage(e) {
 
 async function deleteAssignment(id) {
   try {
-    const response = await fetch(`${API_URL}/assignments/${id}/`, {
+    const response = await apiFetch(`/assignments/${id}/`, {
       method: 'DELETE',
     })
 
@@ -367,7 +449,77 @@ async function deleteAssignment(id) {
     'AI Assistant',
     'Progress'
   ]
+  if (!isLoggedIn) {
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <h1>Study Bloom</h1>
+        <p>
+          {showRegister
+            ? 'Create your account to get started.'
+            : 'Welcome back! Sign in to continue.'}
+        </p>
 
+        <form onSubmit={showRegister ? handleRegister : handleLogin}>
+          <label>Username</label>
+          <input
+            type="text"
+            value={authUsername}
+            onChange={(e) => setAuthUsername(e.target.value)}
+            required
+          />
+
+          {showRegister && (
+            <>
+              <label>Email</label>
+              <input
+                type="email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                required
+              />
+            </>
+          )}
+
+          <label>Password</label>
+          <input
+            type="password"
+            value={authPassword}
+            onChange={(e) => setAuthPassword(e.target.value)}
+            required
+            minLength={8}
+          />
+
+          {authError && <p className="auth-error">{authError}</p>}
+
+          <button type="submit" disabled={authLoading}>
+            {authLoading
+              ? 'Please wait...'
+              : showRegister
+                ? 'Create Account'
+                : 'Log In'}
+          </button>
+        </form>
+
+        <p className="auth-switch">
+          {showRegister
+            ? 'Already have an account?'
+            : "Don't have an account?"}
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowRegister(!showRegister)
+              setAuthError('')
+            }}
+          >
+            {showRegister ? 'Log In' : 'Sign Up'}
+          </button>
+        </p>
+      </div>
+    </div>
+  )
+}
   return (
     <div className="app" data-theme={theme}>
 
@@ -559,7 +711,7 @@ async function deleteAssignment(id) {
                       className="delete-button"
                      onClick={async () => {
   try {
-    const response = await fetch(`${API_URL}/subjects/${subject.id}/`, {
+    const response = await apiFetch(`/subjects/${subject.id}/`, {
       method: 'DELETE',
     })
 

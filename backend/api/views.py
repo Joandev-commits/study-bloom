@@ -5,8 +5,10 @@ from django.conf import settings
 from rest_framework import viewsets, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-
+from rest_framework import generics
+from rest_framework.permissions import AllowAny
 from openai import OpenAI, OpenAIError
+from rest_framework.permissions import IsAuthenticated
 
 from .models import Subject, Assignment, StudySession, StudyMaterial, ChatMessage
 from .serializers import (
@@ -15,34 +17,64 @@ from .serializers import (
     StudySessionSerializer,
     StudyMaterialSerializer,
     ChatMessageSerializer,
+    RegisterSerializer,
 )
 
 logger = logging.getLogger(__name__)
 
-
 class SubjectViewSet(viewsets.ModelViewSet):
-    queryset = Subject.objects.all()
     serializer_class = SubjectSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Subject.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class AssignmentViewSet(viewsets.ModelViewSet):
-    queryset = Assignment.objects.all()
     serializer_class = AssignmentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Assignment.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class StudySessionViewSet(viewsets.ModelViewSet):
-    queryset = StudySession.objects.all()
     serializer_class = StudySessionSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return StudySession.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class StudyMaterialViewSet(viewsets.ModelViewSet):
-    queryset = StudyMaterial.objects.all()
     serializer_class = StudyMaterialSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return StudyMaterial.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class ChatMessageViewSet(viewsets.ModelViewSet):
-    queryset = ChatMessage.objects.all()
     serializer_class = ChatMessageSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return ChatMessage.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 
 class AIChatView(APIView):
@@ -117,3 +149,6 @@ class AIChatView(APIView):
                 {"error": "The AI service could not respond. Please try again."},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
+class RegisterView(generics.CreateAPIView):
+    serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]
