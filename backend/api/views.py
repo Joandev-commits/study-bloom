@@ -1,4 +1,13 @@
-from rest_framework import viewsets
+
+import logging
+
+from django.conf import settings
+from rest_framework import viewsets, status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+from openai import OpenAI, OpenAIError
+
 from .models import Subject, Assignment, StudySession, StudyMaterial, ChatMessage
 from .serializers import (
     SubjectSerializer,
@@ -7,6 +16,8 @@ from .serializers import (
     StudyMaterialSerializer,
     ChatMessageSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SubjectViewSet(viewsets.ModelViewSet):
@@ -32,3 +43,77 @@ class StudyMaterialViewSet(viewsets.ModelViewSet):
 class ChatMessageViewSet(viewsets.ModelViewSet):
     queryset = ChatMessage.objects.all()
     serializer_class = ChatMessageSerializer
+
+
+class AIChatView(APIView):
+    def post(self, request):
+        user_message = request.data.get("message", "").strip()
+
+        if not user_message:
+            return Response(
+                {"error": "Please enter a message."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not settings.OPENAI_API_KEY:
+            return Response(
+                {"error": "AI service is not configured."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        try:
+            ChatMessage.objects.create(
+                role="user",
+                content=user_message,
+            )
+
+            history = list(
+                ChatMessage.objects.order_by("-created_at")[:10]
+            )
+            history.reverse()
+
+            conversation = [
+                {
+                    "role": "developer",
+                    "content": (
+                        "You are Study Bloom, a helpful academic tutor. "
+                        "Explain concepts clearly and step by step. "
+                        "Use simple language and practical examples. "
+                        "Help students understand rather than just "
+                        "giving them answers."
+                    ),
+                }
+            ]
+
+            conversation.extend([
+                {
+                    "role": message.role,
+                    "content": message.content,
+                }
+                for message in history
+            ])
+
+            client = OpenAI(api_key=settings.OPENAI_API_KEY)
+
+            response = client.responses.create(
+                model=settings.OPENAI_MODEL,
+                input=conversation,
+            )
+
+            assistant_message = response.output_text
+
+            ChatMessage.objects.create(
+                role="assistant",
+                content=assistant_message,
+            )
+
+            return Response({
+                "message": assistant_message,
+            })
+
+        except OpenAIError:
+            logger.exception("OpenAI request failed")
+            return Response(
+                {"error": "The AI service could not respond. Please try again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )

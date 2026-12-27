@@ -256,41 +256,62 @@ async function deleteMaterial(id) {
   }
 }
 
-  async function sendMessage(e) {
-    e.preventDefault()
+  
+async function sendMessage(e) {
+  e.preventDefault()
 
-    if (!userMessage.trim()) return
+  if (!userMessage.trim()) return
 
-    const newMessage = {
-      id: Date.now(),
-      text: userMessage,
-      sender: 'user'
-    }
+  const messageText = userMessage.trim()
 
-    setMessages(current => [...current, newMessage])
-    setUserMessage('')
-
-    try {
-      const response = await fetch('http://127.0.0.1:8000/api/')
-
-      if (!response.ok) {
-        throw new Error('Backend request failed')
-      }
-
-      const data = await response.json()
-
-      setMessages(current => [
-        ...current,
-        {
-          id: Date.now() + 1,
-          text: data.message,
-          sender: 'assistant'
-        }
-      ])
-    } catch (error) {
-      console.error('Backend connection failed:', error)
-    }
+  const newMessage = {
+    id: Date.now(),
+    text: messageText,
+    sender: 'user'
   }
+
+  setMessages(current => [...current, newMessage])
+  setUserMessage('')
+
+  try {
+    const response = await fetch(`${API_URL}/ai-chat/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: messageText,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'AI request failed')
+    }
+
+    setMessages(current => [
+      ...current,
+      {
+        id: Date.now() + 1,
+        text: data.message,
+        sender: 'assistant'
+      }
+    ])
+
+  } catch (error) {
+    console.error('AI connection failed:', error)
+
+    setMessages(current => [
+      ...current,
+      {
+        id: Date.now() + 1,
+        text: error.message || 'Sorry, something went wrong. Please try again.',
+        sender: 'assistant'
+      }
+    ])
+  }
+}
 
   async function toggleAssignment(id) {
   const assignment = assignments.find(item => item.id === id)
@@ -889,13 +910,106 @@ async function deleteAssignment(id) {
           </section>
         )}
 
+        {activePage === 'Progress' && (
+          <>
+            <section className="welcome">
+              <div>
+                <p className="date">YOUR ACADEMIC JOURNEY</p>
+                <h1>My Progress</h1>
+                <p>Track your learning and celebrate your achievements.</p>
+              </div>
+            </section>
+
+            <section className="stats">
+              <div className="stat-card">
+                <p>Total Assignments</p>
+                <h2>{assignments.length}</h2>
+              </div>
+
+              <div className="stat-card">
+                <p>Completed</p>
+                <h2>{assignments.filter(item => item.completed).length}</h2>
+              </div>
+
+              <div className="stat-card">
+                <p>Study Sessions</p>
+                <h2>{studySessions.length}</h2>
+              </div>
+
+              <div className="stat-card">
+                <p>Completion Rate</p>
+                <h2>
+                  {assignments.length === 0
+                    ? 0
+                    : Math.round(
+                        (assignments.filter(item => item.completed).length /
+                          assignments.length) * 100
+                      )}%
+                </h2>
+              </div>
+            </section>
+
+            <section className="panel">
+              <div className="panel-heading">
+                <h3>Subject Progress</h3>
+                <span>{subjects.length} subjects</span>
+              </div>
+
+              {subjects.length === 0 ? (
+                <div className="empty-state">
+                  <h4>No subjects yet</h4>
+                  <p>Add subjects to start tracking your progress.</p>
+                </div>
+              ) : (
+                <div className="progress-list">
+                  {subjects.map(subject => {
+                    const subjectAssignments = assignments.filter(
+                      item => Number(item.subject) === Number(subject.id)
+                    )
+
+                    const completed = subjectAssignments.filter(
+                      item => item.completed
+                    ).length
+
+                    const percentage = subjectAssignments.length === 0
+                      ? 0
+                      : Math.round(
+                          (completed / subjectAssignments.length) * 100
+                        )
+
+                    return (
+                      <div className="progress-item" key={subject.id}>
+                        <div className="progress-item-heading">
+                          <strong>{subject.name}</strong>
+                          <span>{completed}/{subjectAssignments.length} completed</span>
+                        </div>
+
+                        <div className="progress-track">
+                          <div
+                            className="progress-fill"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+
+                        <p>{percentage}% complete</p>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+
         {![
-          'Dashboard',
-          'My Subjects',
-          'Assignments',
-          'Study Planner',
-          'Study Materials',
-          'AI Assistant'
+         'Dashboard',
+         'My Subjects',
+         'Assignments',
+         'Study Planner',
+         'Study Materials',
+         'AI Assistant',
+         'Progress'
         ].includes(activePage) && (
           <section className="panel coming-soon">
             <span>🌸</span>

@@ -1,3 +1,4 @@
+
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
@@ -6,6 +7,7 @@ from .views import (
     StudySessionViewSet,
     StudyMaterialViewSet,
     ChatMessageViewSet,
+    AIChatView,
 )
 
 router = DefaultRouter()
@@ -17,4 +19,5 @@ router.register('messages', ChatMessageViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('ai-chat/', AIChatView.as_view(), name='ai-chat'),
 ]
