@@ -818,3 +818,19 @@ button {
   border-radius: 20px;
   transition: width 0.3s ease;
 }
+.logout-button {
+  padding: 9px 16px;
+  background: transparent;
+  color: #8057ce;
+  border: 1px solid #8057ce;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.logout-button:hover {
+  background: #8057ce;
+  color: white;
+}

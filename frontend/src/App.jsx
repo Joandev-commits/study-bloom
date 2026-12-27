@@ -63,6 +63,7 @@ function App() {
     }
 
     localStorage.setItem('studyBloomToken', data.access)
+    localStorage.setItem('studyBloomRefresh', data.refresh)
     setToken(data.access)
     setIsLoggedIn(true)
     setAuthPassword('')
@@ -108,6 +109,15 @@ const handleRegister = async (e) => {
   } finally {
     setAuthLoading(false)
   }
+}
+const handleLogout = () => {
+  localStorage.removeItem('studyBloomToken')
+  localStorage.removeItem('studyBloomRefresh')
+  setToken('')
+  setIsLoggedIn(false)
+  setAuthUsername('')
+  setAuthPassword('')
+  setActivePage('Dashboard')
 }
 
 useEffect(() => {
@@ -562,7 +572,13 @@ async function deleteAssignment(id) {
       {theme === 'light' ? 'Dark mode' : 'Light mode'}
     </button>
 
-    <div className="profile">J</div>
+<button
+  type="button"
+  className="logout-button"
+  onClick={handleLogout}
+>
+  Log Out
+</button>
   </div>
 </header>
 
